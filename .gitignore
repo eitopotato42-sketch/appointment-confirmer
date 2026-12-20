@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.env
+
+# Created by running the simulation; may contain phone numbers and transcripts
+do_not_call.json
+reports/
