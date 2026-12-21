@@ -47,21 +47,23 @@ the test.
 >
 > ## Summary
 >
-> - **Aroha Test**, 9:30am, Haircut: wants to reschedule
+> - **Aroha Test**, 9:30am, Haircut: cancelled
 >
 > ## Aroha Test (020 0000 0001)
 >
-> Result: **wants to reschedule**
+> Result: **cancelled**
 >
-> Note: Aroha Test wants to move her Wed 23 Dec 9:30am haircut and prefers Thursday afternoon, so please follow up to rebook.
+> Note: Aroha Test wants to cancel their haircut on Wednesday 23 December at 9:30am and doesn't want another time; please confirm the cancellation with them.
 >
 > Transcript:
 >
 > - **AI:** Hello, this is an automated AI assistant calling on behalf of Harbour Hair Studio. Am I speaking with Aroha Test?
 > - **Client:** Yes, speaking
-> - **AI:** Thanks, Aroha! I'm calling to confirm your haircut at Harbour Hair Studio on Wednesday 23 December at 9:30am. Will you be able to make it?
-> - **Client:** Can we do another time? Maybe Thursday afternoon
-> - **AI:** No problem, Aroha. I can't change bookings myself, but I'll pass on that you'd prefer Thursday afternoon and the studio will follow up with you. Thanks so much, goodbye!
+> - **AI:** Great, thanks Aroha! I'm calling to confirm your haircut on Wednesday 23 December at 9:30am. Will you be able to make it?
+> - **Client:** No, I need to cancel it
+> - **AI:** No problem, Aroha, I'll let the studio know you'd like to cancel. Would you like the studio to follow up about another time, or just cancel for now?
+> - **Client:** Just cancel it, thanks
+> - **AI:** Thanks, Aroha. I'll let Harbour Hair Studio know you'd like to cancel, and they'll be in touch to confirm. Goodbye!
 
 ## What we tested
 
