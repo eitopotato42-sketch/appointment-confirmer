@@ -1,8 +1,14 @@
 """Turns finished and skipped calls into one readable file for the owner."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
+
+
+def tomorrow_label(now: datetime) -> str:
+    """For example "Wednesday 23 December"."""
+    tomorrow = now + timedelta(days=1)
+    return f"{tomorrow:%A} {tomorrow.day} {tomorrow:%B}"
 
 
 def one_line(text: str) -> str:

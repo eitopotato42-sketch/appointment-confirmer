@@ -37,12 +37,24 @@ def load_do_not_call(path: Path) -> set[str]:
         raise ValueError(f"Cannot read the do-not-call list {path}: {error}") from error
 
 
-def add_do_not_call(path: Path, phone: str) -> None:
-    numbers = load_do_not_call(path) | {normalise_phone(phone)}
+def save_do_not_call(path: Path, numbers: set[str]) -> None:
     # Write a new file, then swap it in, so a crash cannot leave half a list.
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(sorted(numbers), indent=2) + "\n")
     os.replace(temporary, path)
+
+
+def add_do_not_call(path: Path, phone: str) -> None:
+    save_do_not_call(path, load_do_not_call(path) | {normalise_phone(phone)})
+
+
+def remove_do_not_call(path: Path, phones: list[str]) -> int:
+    """Take these numbers off the list. Returns how many were on it."""
+    numbers = load_do_not_call(path)
+    removing = numbers & {normalise_phone(phone) for phone in phones}
+    if removing:
+        save_do_not_call(path, numbers - removing)
+    return len(removing)
 
 
 def reason_to_skip(phone: str, now: datetime, do_not_call: set[str]) -> str | None:

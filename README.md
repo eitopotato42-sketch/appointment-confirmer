@@ -79,8 +79,8 @@ We played each of these seven scenarios once with the real AI:
 | says "Please stop calling me" | do not call | It agreed at once. The next run skipped that number. |
 | gives vague answers | unclear | It asked once more, then left it for the owner to follow up. |
 
-There are also 13 automated tests. They cover the rules, how calls end and the report,
-using a scripted stand-in instead of the real AI.
+There are also 26 automated tests. They cover the rules, how calls end, the report and the
+web page's server, using a scripted stand-in instead of the real AI.
 
 ## Set up and run
 
@@ -111,6 +111,17 @@ Or set `ANTHROPIC_API_KEY` instead. Then start a call:
 
 Type the client's replies, or `/hangup` to end a call. Outside calling hours every client
 is skipped, so use `--now` to test in the evening.
+
+Or try it in a web page instead of the terminal:
+
+```
+.venv/bin/python -m confirmer.web
+```
+
+Then open http://127.0.0.1:8000. Pick a client, chat as them on the phone screen, and see
+the result and the owner's report. "Pretend it's 10am" works like `--now`, and "Reset
+demo" takes the made-up clients off the do-not-call list. The page only works on your own
+computer, and only the server talks to Claude, so your sign-in never reaches the browser.
 
 - `appointments.json` holds the business name and the made-up clients.
 - `reports/` holds the saved reports.
