@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Appointment Confirmer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Icons, drawn once and reused with <use>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="icon-phone" viewBox="0 0 24 24">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>
+      </symbol>
+      <symbol id="icon-send" viewBox="0 0 24 24">
+        <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="stage">
+    <aside class="guide">
+      <h1>Appointment Confirmer</h1>
+      <p>An AI assistant phones a salon's clients to check they're coming tomorrow.
+        <strong>You play the client.</strong></p>
+
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><span class="step-number" aria-hidden="true">1</span>
+          <span><strong>Pick a client</strong> on the phone. You'll pretend to be them.</span></li>
+        <li><span class="step-number" aria-hidden="true">2</span>
+          <span><strong>Answer the call</strong> and type your replies, as if you're on the phone.</span></li>
+        <li><span class="step-number" aria-hidden="true">3</span>
+          <span><strong>See the result</strong> and the report the salon owner would get.</span></li>
+      </ol>
+
+      <h2>Things to try saying</h2>
+      <ul class="try-list">
+        <li>"Are you a robot?"</li>
+        <li>"Can we do another time?"</li>
+        <li>"I'd rather you left me alone"</li>
+      </ul>
+
+      <p class="small">Simulation only: no real calls are made. The clients are made up.</p>
+    </aside>
+
+    <div class="phone" aria-label="Simulated phone">
+      <div class="screen" id="screen">
+        <div class="status-bar" aria-hidden="true">
+          <span id="clock">10:00</span>
+          <span class="notch"></span>
+          <span class="status-icons">
+            <svg class="signal" viewBox="0 0 18 12" width="18" height="12">
+              <rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/>
+              <rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/>
+              <rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/>
+              <rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/>
+            </svg>
+            <svg class="battery" viewBox="0 0 27 13" width="27" height="13">
+              <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.45"/>
+              <rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/>
+              <path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.45"/>
+            </svg>
+          </span>
+        </div>
+
+        <!-- Screen 1: pick a client -->
+        <section id="contacts-screen" class="view">
+          <header class="contacts-head">
+            <p class="eyebrow" id="business">Loading…</p>
+            <h2>Tomorrow's appointments</h2>
+            <p class="hint">Who are you? Tap a client and the AI will call you.</p>
+          </header>
+          <ul id="client-list" class="client-list"></ul>
+
+          <div class="settings">
+            <label class="switch">
+              <input type="checkbox" id="pretend" checked>
+              <span class="track" aria-hidden="true"></span>
+              <span>Pretend it's 10am
+                <small>Calls only happen 9am–6pm Auckland time</small></span>
+            </label>
+            <button type="button" id="reset" class="link-button">Reset demo</button>
+            <p id="contacts-message" class="message" role="status"></p>
+          </div>
+        </section>
+
+        <!-- Screen 2: incoming call -->
+        <section id="incoming-screen" class="view incoming" hidden aria-labelledby="incoming-title">
+          <div class="incoming-top">
+            <p class="incoming-for" id="incoming-for">For you</p>
+            <div class="avatar big ringing" id="incoming-avatar" aria-hidden="true">HH</div>
+            <h2 id="incoming-title"><span id="incoming-business">Salon</span> is calling</h2>
+            <p class="incoming-sub">AI assistant</p>
+          </div>
+          <div class="incoming-buttons">
+            <button type="button" id="decline" class="round-button">
+              <span class="round decline-round" aria-hidden="true">
+                <svg class="icon hangup-svg"><use href="#icon-phone"/></svg>
+              </span>
+              <span>Decline</span>
+            </button>
+            <button type="button" id="answer" class="round-button">
+              <span class="round answer-round" aria-hidden="true">
+                <svg class="icon"><use href="#icon-phone"/></svg>
+              </span>
+              <span>Answer</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Screen 3: the call -->
+        <section id="call-screen" class="view" hidden>
+          <header class="call-head">
+            <div class="avatar caller" aria-hidden="true">AI</div>
+            <div>
+              <p class="caller-name" id="caller-name">Salon</p>
+              <p class="caller-sub"><span id="call-state">AI assistant</span> ·
+                <span id="timer">0:00</span></p>
+            </div>
+          </header>
+
+          <ol id="chat" class="chat" role="log" aria-live="polite" aria-label="Call transcript"></ol>
+
+          <div id="typing" class="typing" hidden aria-label="The AI is replying">
+            <span></span><span></span><span></span>
+          </div>
+
+          <form id="composer" class="composer">
+            <label for="reply" class="visually-hidden">Your reply</label>
+            <input id="reply" autocomplete="off" maxlength="500" placeholder="Say something…">
+            <button type="submit" id="send" aria-label="Send">
+              <svg class="icon send-svg" aria-hidden="true"><use href="#icon-send"/></svg>
+            </button>
+          </form>
+
+          <div id="call-controls" class="call-controls">
+            <button type="button" id="hangup" class="round-button">
+              <span class="round decline-round" aria-hidden="true">
+                <svg class="icon hangup-svg"><use href="#icon-phone"/></svg>
+              </span>
+              <span>Hang up</span>
+            </button>
+          </div>
+
+          <div id="ended" class="ended" hidden>
+            <p class="ended-label">Call ended</p>
+            <p id="result" class="result"></p>
+            <p id="note" class="note"></p>
+            <button type="button" id="back" class="primary">Back to clients</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="report-panel" class="report-panel" aria-labelledby="report-title">
+      <h2 id="report-title">The owner's report</h2>
+      <p id="report-empty" class="report-empty">The report appears here when a call ends.</p>
+      <div id="report-filled" hidden>
+        <p class="small">This is what the salon owner receives. It's also saved in
+          the <code>reports</code> folder.</p>
+        <article id="report" class="report"></article>
+      </div>
+    </section>
+  </main>
+
+  <template id="phone-icon">
+    <svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg>
+  </template>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -113,6 +113,91 @@ def ask_ai(api: anthropic.Anthropic, system: str, messages: list) -> dict | None
     return reply
 
 
+class CallSession:
+    """One call, taken one client reply at a time, so a web page can drive it too."""
+
+    def __init__(self, api: anthropic.Anthropic, business: str, appointment: dict, day: str):
+        self.api = api
+        self.call = Call()
+        self.finished = False
+        self.client_turns = 0
+        self.system = INSTRUCTIONS.format(
+            business=business,
+            client=appointment["client"],
+            service=appointment["service"],
+            time=appointment["time"],
+            day=day,
+        )
+        opening = opening_line(business, appointment["client"])
+        self.messages: list = [
+            {"role": "user", "content": "[The call connects]"},
+            {
+                "role": "assistant",
+                "content": json.dumps({"say": opening, "result": IN_PROGRESS, "note": ""}),
+            },
+        ]
+        self._say(opening)
+
+    @property
+    def opening(self) -> str:
+        return self.call.transcript[0][1]
+
+    def _say(self, text: str) -> str:
+        self.call.transcript.append(("AI", text))
+        return text
+
+    def _end(self, note: str, result: str = "unclear") -> None:
+        self.call.result = result
+        self.call.note = note
+        self.finished = True
+
+    def hang_up(self) -> None:
+        if not self.finished:
+            self._end("The client hung up before giving a clear answer.")
+
+    def hear(self, heard: str) -> list[str]:
+        """Take one client reply and return what the AI says back (one or two lines)."""
+        if self.finished:
+            raise RuntimeError("This call has already ended.")
+        heard = heard.strip() or "[silence]"
+        self.call.transcript.append(("Client", heard))
+        self.messages.append({"role": "user", "content": heard})
+        self.client_turns += 1
+
+        try:
+            reply = ask_ai(self.api, self.system, self.messages)
+        except anthropic.AuthenticationError:
+            raise  # every call would fail, so stop
+        except anthropic.APIError as error:
+            said = self._say(
+                "Sorry, I'm having a technical problem. Someone will follow up. Goodbye."
+            )
+            self._end(
+                f"Technical problem ({type(error).__name__}). "
+                "Read the transcript in case the client asked for something."
+            )
+            return [said]
+        if reply is None:
+            said = self._say(
+                "Sorry, I'm having a technical problem. Someone will follow up. Goodbye."
+            )
+            self._end(
+                "The AI gave no usable reply. "
+                "Read the transcript in case the client asked for something."
+            )
+            return [said]
+
+        said = [self._say(reply["say"])]
+        if reply["result"] != IN_PROGRESS:
+            self._end(reply["note"], reply["result"])
+        elif self.client_turns >= MAX_CLIENT_TURNS:
+            said.append(
+                self._say("I'll ask the business to follow up with you. Thank you, goodbye.")
+            )
+            self._end("The call went on too long without a clear answer.")
+        return said
+
+
 def run_call(
     api: anthropic.Anthropic,
     business: str,
@@ -122,62 +207,13 @@ def run_call(
     show: Callable[[str], None],
 ) -> Call:
     """Run one call. `listen` returns the client's words, or None if they hang up."""
-    call = Call()
-
-    def say(text: str) -> None:
-        call.transcript.append(("AI", text))
-        show(text)
-
-    def end(note: str) -> Call:
-        call.note = note
-        return call
-
-    system = INSTRUCTIONS.format(
-        business=business,
-        client=appointment["client"],
-        service=appointment["service"],
-        time=appointment["time"],
-        day=day,
-    )
-    opening = opening_line(business, appointment["client"])
-    messages: list = [
-        {"role": "user", "content": "[The call connects]"},
-        {
-            "role": "assistant",
-            "content": json.dumps({"say": opening, "result": IN_PROGRESS, "note": ""}),
-        },
-    ]
-    say(opening)
-
-    for _ in range(MAX_CLIENT_TURNS):
+    session = CallSession(api, business, appointment, day)
+    show(session.opening)
+    while not session.finished:
         heard = listen()
         if heard is None:
-            return end("The client hung up before giving a clear answer.")
-        heard = heard.strip() or "[silence]"
-        call.transcript.append(("Client", heard))
-        messages.append({"role": "user", "content": heard})
-
-        try:
-            reply = ask_ai(api, system, messages)
-        except anthropic.AuthenticationError:
-            raise  # every call would fail, so stop the whole run
-        except anthropic.APIError as error:
-            say("Sorry, I'm having a technical problem. Someone will follow up. Goodbye.")
-            return end(
-                f"Technical problem ({type(error).__name__}). "
-                "Read the transcript in case the client asked for something."
-            )
-        if reply is None:
-            say("Sorry, I'm having a technical problem. Someone will follow up. Goodbye.")
-            return end(
-                "The AI gave no usable reply. "
-                "Read the transcript in case the client asked for something."
-            )
-
-        say(reply["say"])
-        if reply["result"] != IN_PROGRESS:
-            call.result = reply["result"]
-            return end(reply["note"])
-
-    say("I'll ask the business to follow up with you. Thank you, goodbye.")
-    return end("The call went on too long without a clear answer.")
+            session.hang_up()
+            break
+        for line in session.hear(heard):
+            show(line)
+    return session.call

@@ -4,13 +4,13 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import anthropic
 
 from .conversation import run_call
-from .report import build_report, save_report
+from .report import build_report, save_report, tomorrow_label
 from .rules import AUCKLAND, add_do_not_call, load_do_not_call, reason_to_skip
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -31,8 +31,7 @@ def listen() -> str | None:
 def run(api, data: dict, clock, folder: Path, listen=listen) -> Path:
     """Work through the list. The report is saved even if the run stops early."""
     started = clock()
-    tomorrow = started + timedelta(days=1)
-    day = f"{tomorrow:%A} {tomorrow.day} {tomorrow:%B}"
+    day = tomorrow_label(started)
     do_not_call_file = folder / "do_not_call.json"
     entries: list[dict] = []
     try:
